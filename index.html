@@ -61,6 +61,10 @@
                 padding: 0 4rem;
                 max-height: 600px;
             }
+            .footer {
+                max-width: 150px;
+                margin: 0 auto;
+            }
         }
     </style>
 </head>
@@ -171,7 +175,11 @@
             let contrasena = prompt("Ingresá la contraseña")
             decryptString(lamagia, contrasena.toUpperCase())
             .then((url)=>{
-                window.open(url, '_blank').focus();
+                try {
+                    window.open(url, '_blank').focus();
+                }catch(e){
+
+                }
             })
             .catch(()=>{
                 alert("Esa no es la contraseña :(")
