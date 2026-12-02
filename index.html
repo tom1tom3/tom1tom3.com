@@ -1,1 +1,174 @@
-Prueba!
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>tom1tom3</title>
+    <style>
+        * {
+            padding: 0;
+            margin: 0;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+        }
+
+        body {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+        }
+
+        .container {
+            position: relative;
+            height: 100vh;
+            max-height: 1200px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .header {
+            width: 100%;
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        .body {
+            width: 100%;
+            text-align: center;
+        }
+
+        .footer {
+            width: 100%;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        #descargar-disco {
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header"><img src="assets/tampoco-hay-que-portarse-tan-bien.webp" alt="" srcset=""></div>
+        <div class="body"><img id="descargar-disco" src="assets/descargar-disco.webp" alt="" srcset=""></div>
+        <div class="footer"><img src="assets/tom1tom3.webp" alt="" srcset=""></div>
+    </div>
+    <script>
+        const lamagia = '{"version":1,"salt":"nONyhBhMRAahfN/e935K4w==","iv":"Y7xVzqo5MBhO7unB","ciphertext":"BP6O5Yfl2y0J1TSeSuwjzODhhcqXHWoos2SBo2kAqVWWK0wTSV58o8Yw9ixGL3zVa+3VY/NH7PQkzhLRbVHSQpNmz+itpRjJXGh8STGgnNS0ka581XMuSQ=="}';
+
+        const encoder = new TextEncoder();
+        const decoder = new TextDecoder();
+
+        function toBase64(bytes) {
+            let binary = "";
+            const chunkSize = 0x8000;
+
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+                binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+            }
+
+            return btoa(binary);
+        }
+
+        function fromBase64(value) {
+            const binary = atob(value);
+            return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        }
+
+        async function deriveEncryptionKey(password, salt) {
+            const passwordKey = await crypto.subtle.importKey(
+                "raw",
+                encoder.encode(password),
+                "PBKDF2",
+                false,
+                ["deriveKey"]
+            );
+
+            return crypto.subtle.deriveKey(
+                {
+                    name: "PBKDF2",
+                    salt,
+                    iterations: 310000,
+                    hash: "SHA-256"
+                },
+                passwordKey,
+                { name: "AES-GCM", length: 256 },
+                false,
+                ["encrypt", "decrypt"]
+            );
+        }
+
+        async function encryptString(plaintext, password) {
+            if (typeof plaintext !== "string" || typeof password !== "string" || password.length === 0) {
+                throw new TypeError("El texto debe ser un string y la contraseña no puede estar vacía.");
+            }
+
+            const salt = crypto.getRandomValues(new Uint8Array(16));
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const key = await deriveEncryptionKey(password, salt);
+            const ciphertext = await crypto.subtle.encrypt(
+                { name: "AES-GCM", iv },
+                key,
+                encoder.encode(plaintext)
+            );
+
+            return JSON.stringify({
+                version: 1,
+                salt: toBase64(salt),
+                iv: toBase64(iv),
+                ciphertext: toBase64(new Uint8Array(ciphertext))
+            });
+        }
+
+        async function decryptString(encrypted, password) {
+            if (typeof encrypted !== "string" || typeof password !== "string" || password.length === 0) {
+                throw new TypeError("El texto cifrado debe ser un string y la contraseña no puede estar vacía.");
+            }
+
+            const payload = JSON.parse(encrypted);
+            if (payload.version !== 1) {
+                throw new Error("Formato de texto cifrado no compatible.");
+            }
+
+            const salt = fromBase64(payload.salt);
+            const iv = fromBase64(payload.iv);
+            const ciphertext = fromBase64(payload.ciphertext);
+            if (salt.length !== 16 || iv.length !== 12) {
+                throw new Error("Formato de texto cifrado no válido.");
+            }
+
+            const key = await deriveEncryptionKey(password, salt);
+            const plaintext = await crypto.subtle.decrypt(
+                { name: "AES-GCM", iv },
+                key,
+                ciphertext
+            );
+
+            return decoder.decode(plaintext);
+        }
+
+        const imagen = document.getElementById("descargar-disco");
+
+        imagen.addEventListener("click", (event) => {
+            let contrasena = prompt("Ingresá la contraseña")
+            decryptString(lamagia, contrasena.toUpperCase())
+            .then((url)=>{
+                window.open(url, '_blank').focus();
+            })
+            .catch(()=>{
+                alert("Esa no es la contraseña :(")
+            })
+        });
+    </script>
+</body>
+
+</html>
